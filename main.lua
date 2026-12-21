@@ -168,75 +168,73 @@ local function has(s)return s~=nil and s~=""end
 local unpack_=table.unpack or unpack
 
 -- ============================================================
--- COLORFUL DIALOG BUTTONS
+-- COLORFUL DIALOG BUTTONS (table-based, only 2 locals)
 -- ============================================================
-local Color=bind("android.graphics.Color")
-local ColorDrawable=bind("android.graphics.drawable.ColorDrawable")
-local GradientDrawable=bind("android.graphics.drawable.GradientDrawable")
-local TypedValue=bind("android.util.TypedValue")
-
-local function dp(v)
+local ui={
+Color=bind("android.graphics.Color"),
+ColorDrawable=bind("android.graphics.drawable.ColorDrawable"),
+GradientDrawable=bind("android.graphics.drawable.GradientDrawable"),
+TypedValue=bind("android.util.TypedValue"),
+BUTTON_STYLES={
+positive={bg=0xFF1E88E5,text=0xFFFFFFFF},
+negative={bg=0xFFE53935,text=0xFFFFFFFF},
+neutral={bg=0xFF43A047,text=0xFFFFFFFF},
+},
+DIALOG_BG=0xFFFFFFFF,
+TITLE_COLOR=0xFF0D47A1,
+DIVIDER_COLOR=0xFFE0E0E0,
+ROW_SELECTOR=0xFFE3F2FD,
+}
+function ui.dp(v)
 local ok,r=pcall(function()
-return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP,v,
+return ui.TypedValue.applyDimension(ui.TypedValue.COMPLEX_UNIT_DIP,v,
 ctx.getResources().getDisplayMetrics())
 end)
 return ok and r or v
 end
-
-local BUTTON_STYLES={
-positive={bg=0xFF1E88E5,text=0xFFFFFFFF},
-negative={bg=0xFFE53935,text=0xFFFFFFFF},
-neutral={bg=0xFF43A047,text=0xFFFFFFFF},
-}
-local DIALOG_BG=0xFFFFFFFF
-local TITLE_COLOR=0xFF0D47A1
-local DIVIDER_COLOR=0xFFE0E0E0
-local ROW_SELECTOR=0xFFE3F2FD
-
-local function makeButtonBg(color)
+function ui.makeButtonBg(color)
 local ok,g=pcall(function()
-local d=GradientDrawable()
-d.setShape(GradientDrawable.RECTANGLE)
+local d=ui.GradientDrawable()
+d.setShape(ui.GradientDrawable.RECTANGLE)
 d.setColor(color)
-d.setCornerRadius(dp(8))
+d.setCornerRadius(ui.dp(8))
 return d
 end)
 return ok and g or nil
 end
-
-local function styleButton(btn,kind)
+function ui.styleButton(btn,kind)
 if not btn then return end
-local st=BUTTON_STYLES[kind]
+local st=ui.BUTTON_STYLES[kind]
 if not st then return end
 pcall(function()btn.setTextColor(st.text)end)
 pcall(function()btn.setAllCaps(false)end)
-pcall(function()btn.setBackground(makeButtonBg(st.bg))end)
-pcall(function()btn.setPadding(dp(16),dp(10),dp(16),dp(10))end)
+pcall(function()btn.setBackground(ui.makeButtonBg(st.bg))end)
+pcall(function()btn.setPadding(ui.dp(16),ui.dp(10),ui.dp(16),ui.dp(10))end)
 end
-
-local function styleDialog(dlg)
+function ui.styleDialog(dlg)
 pcall(function()
 local w=dlg.getWindow()
 if w then
-w.setBackgroundDrawable(ColorDrawable(DIALOG_BG))
+w.setBackgroundDrawable(ui.ColorDrawable(ui.DIALOG_BG))
 end
 end)
-pcall(function()styleButton(dlg.getButton(AlertDialog.BUTTON_POSITIVE),"positive")end)
-pcall(function()styleButton(dlg.getButton(AlertDialog.BUTTON_NEGATIVE),"negative")end)
-pcall(function()styleButton(dlg.getButton(AlertDialog.BUTTON_NEUTRAL),"neutral")end)
+pcall(function()ui.styleButton(dlg.getButton(AlertDialog.BUTTON_POSITIVE),"positive")end)
+pcall(function()ui.styleButton(dlg.getButton(AlertDialog.BUTTON_NEGATIVE),"negative")end)
+pcall(function()ui.styleButton(dlg.getButton(AlertDialog.BUTTON_NEUTRAL),"neutral")end)
 pcall(function()
 local tv=dlg.findViewById(bind("android.R$id").title)
-if tv then tv.setTextColor(TITLE_COLOR)end
+if tv then tv.setTextColor(ui.TITLE_COLOR)end
 end)
 pcall(function()
 local lv=dlg.getListView()
 if lv then
-lv.setDivider(ColorDrawable(DIVIDER_COLOR))
+lv.setDivider(ui.ColorDrawable(ui.DIVIDER_COLOR))
 lv.setDividerHeight(1)
-lv.setSelector(ColorDrawable(ROW_SELECTOR))
+lv.setSelector(ui.ColorDrawable(ui.ROW_SELECTOR))
 end
 end)
 end
+local styleDialog=ui.styleDialog
 -- ============================================================
 -- END COLORFUL DIALOG BUTTONS
 -- ============================================================
@@ -2305,7 +2303,6 @@ end,mainMenu)
 end},
 },mainMenu)
 end
--- ===== MODIFIED myAudios: showMulti declared forward =====
 local function myAudios()
 local list={}
 local seen={}
@@ -2334,7 +2331,6 @@ local reopen
 local showNormal
 local showMulti
 reopen=function() myAudios() end
-
 showMulti=function(selected)
 local entries={}
 for i,f in ipairs(list)do
@@ -2390,7 +2386,6 @@ if not ok then toast("Error: "..tostring(err))end
 end}))
 showDlg(dlg)
 end
-
 showNormal=function()
 local entries={}
 for _,f in ipairs(list)do
@@ -2483,10 +2478,8 @@ return true
 end}))
 showDlg(dlg)
 end
-
 showNormal()
 end
--- ===== END MODIFIED =====
 local function mainAudiosAgain()
 myAudios()
 end
@@ -2611,7 +2604,7 @@ showDlg(b.create())
 end
 
 -- ============================================================
--- MORE OPTIONS MENU (all settings consolidated here)
+-- MORE OPTIONS MENU
 -- ============================================================
 local moreOptionsMenu
 function moreOptionsMenu()
