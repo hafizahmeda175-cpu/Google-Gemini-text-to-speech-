@@ -2717,7 +2717,7 @@ import "android.os.Vibrator"
 import "android.os.Build"
 import "android.os.VibrationEffect"
 
-local CURRENT_VERSION = "2.0"
+local CURRENT_VERSION = "3.0"
 local VERSION_URL = "https://raw.githubusercontent.com/hafizahmeda175-cpu/Google-Gemini-text-to-speech-/main/Version.txt"
 local UPDATE_CODE_URL = "https://raw.githubusercontent.com/hafizahmeda175-cpu/Google-Gemini-text-to-speech-/main/main.lua"
 local PLUGIN_PATH = (function()
