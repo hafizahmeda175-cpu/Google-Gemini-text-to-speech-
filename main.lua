@@ -166,9 +166,85 @@ local function yield()end
 local function trim(s)return(tostring(s or""):gsub("^%s+",""):gsub("%s+$",""))end
 local function has(s)return s~=nil and s~=""end
 local unpack_=table.unpack or unpack
+
+-- ============================================================
+-- COLORFUL DIALOG BUTTONS
+-- ============================================================
+local Color=bind("android.graphics.Color")
+local ColorDrawable=bind("android.graphics.drawable.ColorDrawable")
+local GradientDrawable=bind("android.graphics.drawable.GradientDrawable")
+local TypedValue=bind("android.util.TypedValue")
+
+local function dp(v)
+local ok,r=pcall(function()
+return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP,v,
+ctx.getResources().getDisplayMetrics())
+end)
+return ok and r or v
+end
+
+local BUTTON_STYLES={
+positive={bg=0xFF1E88E5,text=0xFFFFFFFF},
+negative={bg=0xFFE53935,text=0xFFFFFFFF},
+neutral={bg=0xFF43A047,text=0xFFFFFFFF},
+}
+local DIALOG_BG=0xFFFFFFFF
+local TITLE_COLOR=0xFF0D47A1
+local DIVIDER_COLOR=0xFFE0E0E0
+local ROW_SELECTOR=0xFFE3F2FD
+
+local function makeButtonBg(color)
+local ok,g=pcall(function()
+local d=GradientDrawable()
+d.setShape(GradientDrawable.RECTANGLE)
+d.setColor(color)
+d.setCornerRadius(dp(8))
+return d
+end)
+return ok and g or nil
+end
+
+local function styleButton(btn,kind)
+if not btn then return end
+local st=BUTTON_STYLES[kind]
+if not st then return end
+pcall(function()btn.setTextColor(st.text)end)
+pcall(function()btn.setAllCaps(false)end)
+pcall(function()btn.setBackground(makeButtonBg(st.bg))end)
+pcall(function()btn.setPadding(dp(16),dp(10),dp(16),dp(10))end)
+end
+
+local function styleDialog(dlg)
+pcall(function()
+local w=dlg.getWindow()
+if w then
+w.setBackgroundDrawable(ColorDrawable(DIALOG_BG))
+end
+end)
+pcall(function()styleButton(dlg.getButton(AlertDialog.BUTTON_POSITIVE),"positive")end)
+pcall(function()styleButton(dlg.getButton(AlertDialog.BUTTON_NEGATIVE),"negative")end)
+pcall(function()styleButton(dlg.getButton(AlertDialog.BUTTON_NEUTRAL),"neutral")end)
+pcall(function()
+local tv=dlg.findViewById(bind("android.R$id").title)
+if tv then tv.setTextColor(TITLE_COLOR)end
+end)
+pcall(function()
+local lv=dlg.getListView()
+if lv then
+lv.setDivider(ColorDrawable(DIVIDER_COLOR))
+lv.setDividerHeight(1)
+lv.setSelector(ColorDrawable(ROW_SELECTOR))
+end
+end)
+end
+-- ============================================================
+-- END COLORFUL DIALOG BUTTONS
+-- ============================================================
+
 local function showDlg(dlg)
 local isActivity=false
 pcall(function()isActivity=luajava.instanceof(ctx,bind("android.app.Activity"))end)
+styleDialog(dlg)
 if isActivity then dlg.show()return end
 local w=dlg.getWindow()
 pcall(function()w.clearFlags(131072)end)
@@ -2533,6 +2609,29 @@ end))
 b.setNegativeButton("Close",onClick(function()mainMenu()end))
 showDlg(b.create())
 end
+
+-- ============================================================
+-- MORE OPTIONS MENU (all settings consolidated here)
+-- ============================================================
+local moreOptionsMenu
+function moreOptionsMenu()
+local e={}
+e[#e+1]={"API keys and AI models",settingsMenu}
+e[#e+1]={"AI models: audio "..(trim(cfg.ttsModel)==""and"automatic"or cfg.ttsModel)
+..", script "..(trim(cfg.scriptModel)==""and"automatic"or cfg.scriptModel),modelsMenu}
+e[#e+1]={"Output settings: save folder, file type, pause, announce",outputMenu}
+e[#e+1]={"Background music and smart filtering: "..(has(cfg.musicName)and cfg.musicName or"no music"),musicMenu}
+e[#e+1]={"Copy script",function()
+if cfg.script==""then toast("No script yet. Create script first")else copy(cfg.script)end
+mainMenu()
+end}
+e[#e+1]={"Clear text",function()
+confirm("Clear the text you typed?",function()cfg.text="";save();toast("Text cleared");mainMenu()end,mainMenu)
+end}
+e[#e+1]={"Help and Feedback",aboutMenu}
+menu("More Options",e,mainMenu)
+end
+
 function mainMenu()
 loadJob()
 local e={}
@@ -2590,24 +2689,12 @@ end
 mainMenu()
 end,mainMenu)
 end}
-e[#e+1]={"Background music and smart filtering: "..(has(cfg.musicName)and cfg.musicName or"no music")..". Tap to choose",musicMenu}
-e[#e+1]={"Copy script",function()
-if cfg.script==""then toast("No script yet. Create script first")else copy(cfg.script)end
-mainMenu()
-end}
-e[#e+1]={"Clear text",function()
-confirm("Clear the text you typed?",function()cfg.text="";save();toast("Text cleared");mainMenu()end,mainMenu)
-end}
 e[#e+1]={"Generate audio",generateAudio}
 e[#e+1]={"My audios",myAudios}
-e[#e+1]={"Output settings: save folder, file type, pause between parts, announce parts",outputMenu}
 if cfg.lastFile~=""then
 e[#e+1]={"Last audio: play, download or share",function()resultMenu(cfg.lastFile)end}
 end
-e[#e+1]={"AI models: audio "..(trim(cfg.ttsModel)==""and"automatic"or cfg.ttsModel)
-..", script "..(trim(cfg.scriptModel)==""and"automatic"or cfg.scriptModel)..". Tap to choose",modelsMenu}
-e[#e+1]={"API keys and settings",settingsMenu}
-e[#e+1]={"Help and Feedback",aboutMenu}
+e[#e+1]={"More Options: API keys, AI models, output settings, music, help",moreOptionsMenu}
 menu(APP_NAME,e,nil,"Exit")
 end
 loadCfg()
